@@ -1,5 +1,6 @@
 pub mod connect_hub;
 pub mod constants;
+pub mod estimator;
 pub mod github_client;
 pub mod install_runner;
 pub mod option_catalog;

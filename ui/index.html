@@ -38,6 +38,7 @@
     <button id="tab-btn-addons" class="tab" data-tab="addons" role="tab" aria-selected="false" aria-controls="tab-addons" tabindex="-1">3. Skills &amp; Add-on</button>
     <button id="tab-btn-connect" class="tab" data-tab="connect" role="tab" aria-selected="false" aria-controls="tab-connect" tabindex="-1">4. Connect Hub</button>
     <button id="tab-btn-logs" class="tab" data-tab="logs" role="tab" aria-selected="false" aria-controls="tab-logs" tabindex="-1">5. Eksekusi &amp; Riwayat</button>
+    <button id="tab-btn-estimator" class="tab" data-tab="estimator" role="tab" aria-selected="false" aria-controls="tab-estimator" tabindex="-1">6. Estimator &amp; Origin</button>
   </nav>
 
   <main class="container">
@@ -225,6 +226,70 @@
           <div class="card-actions">
             <button id="btn-refresh-receipts" class="btn btn-ghost btn-sm" type="button">Muat Ulang Receipt</button>
           </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 6: ESTIMATOR SALDO BERSAMA & PATH TO ORIGIN (0 KREDIT) -->
+    <section id="tab-estimator" class="panel" role="tabpanel" aria-labelledby="tab-btn-estimator">
+      <div class="grid-2">
+        <article class="card">
+          <h2>🛡️ Pratinjau Biaya &amp; Saldo Bersama (TokenShield $1.00)</h2>
+          <div id="est-first-line" class="alert" style="background:rgba(245,158,11,.14);border:1px solid #F59E0B;color:#FDE68A">
+            Klik "Pratinjau Biaya" untuk melihat sisa saldo sesudah tugas tanpa mengirim prompt.
+          </div>
+          <div class="form-row mt-8">
+            <label for="est-bot">Bot &amp; Mode</label>
+            <select id="est-bot">
+              <option value="val">Val (Riset · Dewan 2 Putaran)</option>
+              <option value="yukino">Yukino (Harian · Tanpa Dewan)</option>
+              <option value="shizuka">Shizuka (Mentor · Advisor)</option>
+              <option value="kiki-chii">Kiki-Chii (Kreatif)</option>
+              <option value="shikaku">Shikaku (Coding &amp; Audit)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="est-balance">Saldo Tercatat (USD · Kurs simulasi Rp16.000)</label>
+            <input id="est-balance" type="number" step="0.01" value="1.10">
+          </div>
+          <div class="form-row">
+            <label for="est-max-cost">Batas Biaya Tugas (USD)</label>
+            <input id="est-max-cost" type="number" step="0.01" value="0.12">
+          </div>
+          <div class="checkbox-card mt-8">
+            <label><input id="est-unknown-rate" type="checkbox"> Simulasi tarif belum diketahui (<code>null</code>)</label>
+            <label><input id="est-verified-free" type="checkbox"> Langkah luring gratis terverifikasi (<code>$0</code>)</label>
+          </div>
+          <div class="card-actions mt-12">
+            <button id="btn-est-preview" class="btn btn-secondary btn-sm" type="button">Pratinjau Biaya</button>
+            <button id="btn-est-recalc" class="btn btn-ghost btn-sm" type="button">Hitung ulang dengan satu bot</button>
+            <button id="btn-est-proceed" class="btn btn-primary btn-sm" type="button" disabled>Lanjut (Lolos Cadangan)</button>
+          </div>
+          <pre id="est-detail-box" class="console mt-8">Belum ada pratinjau biaya.</pre>
+        </article>
+
+        <article class="card">
+          <h2>🎨 Validator Brief Path to Origin (Panduan 70/30)</h2>
+          <div class="form-row">
+            <label for="orig-material">1. Bahan Orisinal Konkret Pengguna</label>
+            <input id="orig-material" type="text" placeholder="Contoh: Rekaman uji impor GLB di laptop kampus 4 GB">
+          </div>
+          <div class="form-row">
+            <label for="orig-audience">2. Audiens &amp; Hasil yang Dicapai</label>
+            <input id="orig-audience" type="text" placeholder="Contoh: Mahasiswa DKV pengguna laptop standar">
+          </div>
+          <div class="form-row">
+            <label for="orig-diff">3. Pembeda yang Terlihat pada Karya</label>
+            <input id="orig-diff" type="text" placeholder="Contoh: Buka dengan percobaan gagal lalu 2 perbaikan nyata">
+          </div>
+          <div class="checkbox-card mt-8">
+            <label><input id="orig-clone" type="checkbox"> Uji tolak permintaan meniru persis (clone verbatim)</label>
+            <label><input id="orig-approved" type="checkbox"> Pengguna menyetujui brief &amp; lingkup sumber ini</label>
+          </div>
+          <div class="card-actions mt-12">
+            <button id="btn-orig-validate" class="btn btn-primary btn-sm" type="button">Validasi Brief 70/30</button>
+          </div>
+          <pre id="orig-result-box" class="console mt-8">Belum ada validasi brief.</pre>
         </article>
       </div>
     </section>

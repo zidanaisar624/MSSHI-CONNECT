@@ -415,6 +415,44 @@ function wireEvents() {
       setStatus(`Membuka MSSHI Doctor (${r.launched})...`);
     } catch (e) { setStatus(e.message); }
   });
+
+  const runEstimate = async (recalcSingleBot) => {
+    const unknown = $("est-unknown-rate").checked;
+    const free = $("est-verified-free").checked;
+    const payload = {
+      bot: $("est-bot").value,
+      mode: $("est-bot").value === "val" ? "type_2_council_2_rounds" : "single_bot",
+      balance_usd: Number($("est-balance").value || 0),
+      max_cost_usd: unknown ? null : Number($("est-max-cost").value || 0),
+      reserve_usd: 1.0,
+      fx_idr: 16000,
+      unknown_rate: unknown,
+      verified_free: free,
+      recalc_single_bot: recalcSingleBot,
+      single_bot_max_cost_usd: 0.03,
+    };
+    const res = await apiRequest("/api/estimate/preview", { method: "POST", body: payload });
+    $("est-first-line").textContent = res.first_line_summary;
+    $("btn-est-proceed").disabled = !(res.allow_billable_call || res.decision === "ALLOW_FREE_LOCAL");
+    $("est-detail-box").textContent = JSON.stringify(res, null, 2);
+    setStatus(recalcSingleBot ? "Dihitung ulang dengan satu bot (0 prompt dikirim)." : "Pratinjau biaya siap (0 kredit).");
+  };
+  $("btn-est-preview").addEventListener("click", () => runEstimate(false));
+  $("btn-est-recalc").addEventListener("click", () => runEstimate(true));
+  $("btn-est-proceed").addEventListener("click", () => setStatus("Simulasi pratinjau lolos cadangan $1.00 (tidak mengirim panggilan berbayar)."));
+
+  $("btn-orig-validate").addEventListener("click", async () => {
+    const payload = {
+      user_original_material: $("orig-material").value,
+      audience_and_outcome: $("orig-audience").value,
+      visible_differentiator: $("orig-diff").value,
+      clone_verbatim_requested: $("orig-clone").checked,
+      user_approved_brief: $("orig-approved").checked,
+    };
+    const res = await apiRequest("/api/origin/preview", { method: "POST", body: payload });
+    $("orig-result-box").textContent = JSON.stringify(res, null, 2);
+    setStatus(`Validasi Path to Origin: ${res.status}`);
+  });
 }
 
 async function bootstrap() {

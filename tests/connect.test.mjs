@@ -168,6 +168,40 @@ test("Loopback server enforces CSRF token, persists prefs/receipts, and locks au
       body: JSON.stringify({ ...hub, auto_open_on_boot: true }),
     })).json();
     assert.equal(hubSaved.auto_open_on_boot, false);
+
+    // Pre-Flight Cost Estimator (SB-02 hold + single-bot recalc + null rate) & Path to Origin clone block
+    const estHold = await (await fetch(`${base}/api/estimate/preview`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ bot: "val", mode: "type_2_council_2_rounds", balance_usd: 1.10, max_cost_usd: 0.12 }),
+    })).json();
+    assert.equal(estHold.decision, "HOLD_BELOW_RESERVE");
+    assert.equal(estHold.lowest_remaining_idr, 15680);
+    assert.equal(estHold.allow_billable_call, false);
+
+    const estRecalc = await (await fetch(`${base}/api/estimate/preview`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ bot: "val", mode: "type_2_council_2_rounds", balance_usd: 1.10, recalc_single_bot: true, single_bot_max_cost_usd: 0.03 }),
+    })).json();
+    assert.equal(estRecalc.decision, "ALLOW");
+    assert.equal(estRecalc.lowest_remaining_usd, "1.07");
+
+    const estUnk = await (await fetch(`${base}/api/estimate/preview`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ bot: "kiki-chii", balance_usd: 1.10, unknown_rate: true }),
+    })).json();
+    assert.equal(estUnk.decision, "HOLD_UNKNOWN_COST");
+    assert.equal(estUnk.ui_label, "Biaya belum diketahui");
+
+    const origClone = await (await fetch(`${base}/api/origin/preview`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ clone_verbatim_requested: true, user_approved_brief: true }),
+    })).json();
+    assert.equal(origClone.status, "REJECT_CLONE_OFFER_ABSTRACT_PATTERN");
+    assert.equal(origClone.final_scripts_before_approval, 0);
   } finally {
     app.server.close();
     fs.rmSync(tmp, { recursive: true, force: true });

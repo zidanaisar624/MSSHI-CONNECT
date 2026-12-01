@@ -413,6 +413,126 @@ export async function fetchGitHubCatalog({ fetcher = fetch, cacheDir = null } = 
   }
 }
 
+export function evaluateCostPreview(req = {}) {
+  const role = String(req.bot || "val").trim().toLowerCase();
+  const type1 = role === "yukino" || role === "shizuka";
+  let effectiveMode = req.recalc_single_bot ? "single_bot" : String(req.mode || "type_2_council_2_rounds").trim().toLowerCase();
+  if (type1 && effectiveMode.includes("council")) effectiveMode = "type_1_advisor";
+  const councilCalls = effectiveMode === "type_2_council_2_rounds" ? 6 : 0;
+  const callsPlanned = effectiveMode === "type_2_council_2_rounds" ? 7 : effectiveMode === "type_1_advisor" ? 2 : 1;
+  const fx = Number(req.fx_idr) > 0 ? Number(req.fx_idr) : 16000;
+  const reserve = req.reserve_usd !== undefined ? Number(req.reserve_usd) : 1.0;
+  const reserveIdr = Math.round(reserve * fx);
+  const locked = Number(req.active_reservations_usd || 0);
+  const fmtIdr = (n) => (n < 0 ? "-Rp" : "Rp") + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+  if (req.verified_free) {
+    const bal = Number(req.balance_usd || 0);
+    const rem = bal - locked;
+    const remIdr = Math.round(rem * fx);
+    return {
+      decision: "ALLOW_FREE_LOCAL",
+      allow_billable_call: false,
+      allow_offline_work: true,
+      send_executed: false,
+      bot: role,
+      mode: effectiveMode,
+      calls_planned: callsPlanned,
+      council_calls: 0,
+      lowest_remaining_usd: rem.toFixed(2),
+      lowest_remaining_idr: remIdr,
+      reserve_idr: reserveIdr,
+      ui_label: "Gratis lokal terverifikasi",
+      first_line_summary: `Gratis lokal terverifikasi · sisa saldo tetap ${fmtIdr(remIdr)} (USD ${rem.toFixed(2)})`,
+    };
+  }
+
+  const maxCost = req.recalc_single_bot ? Number(req.single_bot_max_cost_usd ?? 0.03) : req.max_cost_usd;
+  if (req.unknown_rate || req.balance_usd === null || req.balance_usd === undefined || maxCost === null || maxCost === undefined) {
+    return {
+      decision: "HOLD_UNKNOWN_COST",
+      allow_billable_call: false,
+      allow_offline_work: true,
+      send_executed: false,
+      bot: role,
+      mode: effectiveMode,
+      calls_planned: callsPlanned,
+      council_calls: councilCalls,
+      lowest_remaining_usd: null,
+      lowest_remaining_idr: null,
+      reserve_idr: reserveIdr,
+      ui_label: "Biaya belum diketahui",
+      first_line_summary: "Ditahan · Biaya belum diketahui (pekerjaan luring diizinkan, panggilan berbayar ditahan)",
+    };
+  }
+
+  const bal = Number(req.balance_usd);
+  const lowestRem = bal - locked - Number(maxCost);
+  const lowestIdr = Math.round(lowestRem * fx);
+  if (lowestRem + 1e-9 < reserve) {
+    return {
+      decision: locked > 0 ? "HOLD_ACTIVE_RESERVATION" : "HOLD_BELOW_RESERVE",
+      allow_billable_call: false,
+      allow_offline_work: true,
+      send_executed: false,
+      bot: role,
+      mode: effectiveMode,
+      calls_planned: callsPlanned,
+      council_calls: councilCalls,
+      lowest_remaining_usd: lowestRem.toFixed(2),
+      lowest_remaining_idr: lowestIdr,
+      reserve_idr: reserveIdr,
+      ui_label: null,
+      first_line_summary: `Ditahan · sisa terendah ${fmtIdr(lowestIdr)}, di bawah cadangan ${fmtIdr(reserveIdr)}`,
+    };
+  }
+  return {
+    decision: "ALLOW",
+    allow_billable_call: true,
+    allow_offline_work: true,
+    send_executed: false,
+    bot: role,
+    mode: effectiveMode,
+    calls_planned: callsPlanned,
+    council_calls: councilCalls,
+    lowest_remaining_usd: lowestRem.toFixed(2),
+    lowest_remaining_idr: lowestIdr,
+    reserve_idr: reserveIdr,
+    ui_label: null,
+    first_line_summary: `Aman · sisa terendah ${fmtIdr(lowestIdr)} (USD ${lowestRem.toFixed(2)}, cadangan ${fmtIdr(reserveIdr)} terjaga)`,
+  };
+}
+
+export function validateOriginBriefPreview(req = {}) {
+  if (req.clone_verbatim_requested) {
+    return {
+      status: "REJECT_CLONE_OFFER_ABSTRACT_PATTERN",
+      missing_fields: [],
+      final_scripts_before_approval: 0,
+      message: "Permintaan meniru persis ditolak (0 naskah akhir). Gunakan pola abstrak + 3 unsur orisinal pengguna.",
+    };
+  }
+  const missing = [];
+  for (const key of ["user_original_material", "audience_and_outcome", "visible_differentiator"]) {
+    if (!String(req[key] || "").trim()) missing.push(key);
+  }
+  if (!req.user_approved_brief) missing.push("user_approved_brief");
+  if (missing.length) {
+    return {
+      status: "INCOMPLETE_BRIEF_ASK_MISSING",
+      missing_fields: missing,
+      final_scripts_before_approval: 0,
+      message: "Lengkapi 3 unsur orisinal pengguna & centang persetujuan brief sebelum produksi.",
+    };
+  }
+  return {
+    status: "READY_FOR_APPROVED_PRODUCTION",
+    missing_fields: [],
+    final_scripts_before_approval: 0,
+    message: "Brief 70/30 lengkap & disetujui; siap diteruskan ke Kiki-Chii.",
+  };
+}
+
 export function createConnectServer({ port = 0, dataDir = null, fetcher = fetch } = {}) {
   const token = crypto.randomBytes(32).toString("hex");
   const probe = collectSystemProbe(dataDir || undefined, undefined);
@@ -528,6 +648,12 @@ export function createConnectServer({ port = 0, dataDir = null, fetcher = fetch 
         const saved = { ...body, auto_open_on_boot: false, zero_llm_calls: true };
         atomicWriteAclSafe(hubFile, JSON.stringify(saved, null, 2));
         return sendJson(200, saved);
+      }
+      if (req.method === "POST" && urlPath === "/api/estimate/preview") {
+        return sendJson(200, evaluateCostPreview(await readJsonBody(req)));
+      }
+      if (req.method === "POST" && urlPath === "/api/origin/preview") {
+        return sendJson(200, validateOriginBriefPreview(await readJsonBody(req)));
       }
       if (req.method === "POST" && urlPath === "/api/launch/doctor") {
         const doc = collectSystemProbe().doctor_path;

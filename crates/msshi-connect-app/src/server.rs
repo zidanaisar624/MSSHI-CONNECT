@@ -1,6 +1,10 @@
 use msshi_connect_core::{
     connect_hub::{save_connect_hub_prefs, scan_connect_hub, ConnectHubState},
     constants::{APP_NAME, APP_VERSION, SAWERIA_URL},
+    estimator::{
+        evaluate_cost_preview, validate_origin_brief_preview, OriginBriefPreviewRequest,
+        PreFlightEstimateRequest,
+    },
     github_client::GitHubClient,
     install_runner::{build_dry_run, list_receipts, write_receipt, InstallPlanRequest},
     option_catalog::default_catalog,
@@ -243,6 +247,24 @@ pub fn run_gui_server(port: u16, cache_dir: PathBuf) -> Result<(), String> {
                             Ok(saved) => json_response(200, &saved),
                             Err(e) => json_response(500, &serde_json::json!({"error": e})),
                         },
+                        Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
+                    },
+                    Err((code, msg)) => json_response(code, &serde_json::json!({"error": msg})),
+                }
+            }
+            (Method::Post, "/api/estimate/preview") => {
+                match read_bounded_body(&mut req, MAX_JSON_BODY_BYTES) {
+                    Ok(body) => match serde_json::from_str::<PreFlightEstimateRequest>(&body) {
+                        Ok(payload) => json_response(200, &evaluate_cost_preview(&payload)),
+                        Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
+                    },
+                    Err((code, msg)) => json_response(code, &serde_json::json!({"error": msg})),
+                }
+            }
+            (Method::Post, "/api/origin/preview") => {
+                match read_bounded_body(&mut req, MAX_JSON_BODY_BYTES) {
+                    Ok(body) => match serde_json::from_str::<OriginBriefPreviewRequest>(&body) {
+                        Ok(payload) => json_response(200, &validate_origin_brief_preview(&payload)),
                         Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
                     },
                     Err((code, msg)) => json_response(code, &serde_json::json!({"error": msg})),
