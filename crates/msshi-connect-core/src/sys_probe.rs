@@ -83,14 +83,28 @@ fn detect_ram_gb() -> (f64, f64) {
     (8.0, 4.0)
 }
 
+fn is_valid_release_id(id: &str) -> bool {
+    (id.len() == 24 || id.len() == 64)
+        && id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+}
+
 fn read_installed_msshi_version(msshi_home: &Path) -> Option<String> {
-    let candidates = [
-        msshi_home.join("current").join("VERSION.json"),
-        msshi_home.join("VERSION.json"),
-    ];
+    let mut candidates: Vec<PathBuf> = Vec::with_capacity(3);
+    let state_path = msshi_home.join("state.json");
+    if let Ok(raw_state) = std::fs::read_to_string(&state_path) {
+        if let Ok(state_val) = serde_json::from_str::<serde_json::Value>(raw_state.trim_start_matches('\u{feff}')) {
+            if let Some(rel_id) = state_val.get("current").and_then(|s| s.as_str()) {
+                if is_valid_release_id(rel_id) {
+                    candidates.push(msshi_home.join("releases").join(rel_id).join("VERSION.json"));
+                }
+            }
+        }
+    }
+    candidates.push(msshi_home.join("current").join("VERSION.json"));
+    candidates.push(msshi_home.join("VERSION.json"));
     for c in candidates {
         if let Ok(raw) = std::fs::read_to_string(&c) {
-            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(raw.trim_start_matches('\u{feff}')) {
                 if let Some(v) = val.get("version").and_then(|s| s.as_str()) {
                     return Some(v.to_string());
                 }
@@ -101,13 +115,27 @@ fn read_installed_msshi_version(msshi_home: &Path) -> Option<String> {
 }
 
 pub fn detect_doctor_path() -> Option<PathBuf> {
-    let candidates = [
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("MSSHI-Doctor-Portable-win-x64.exe"));
+            candidates.push(dir.join("MSSHI-Doctor.exe"));
+        }
+    }
+    if let Some(profile) = std::env::var_os("USERPROFILE") {
+        candidates.push(
+            PathBuf::from(profile)
+                .join("Downloads")
+                .join("MSSHI-Doctor-Portable-win-x64.exe"),
+        );
+    }
+    candidates.extend([
         PathBuf::from(r"D:\MSSHI DOCTOR\MSSHI-Doctor-Portable-win-x64.exe"),
         PathBuf::from(r"D:\MSSHI DOCTOR\MSSHI-Doctor.exe"),
         PathBuf::from(r"D:\MSSHI DOCTOR\MSSHI_Doctor.bat"),
         PathBuf::from(r"C:\MSSHI DOCTOR\MSSHI-Doctor-Portable-win-x64.exe"),
         PathBuf::from(r"C:\MSSHI DOCTOR\MSSHI-Doctor.exe"),
-    ];
+    ]);
     candidates.into_iter().find(|p| p.is_file())
 }
 
@@ -176,7 +204,7 @@ pub fn collect_system_probe(explicit_msshi: Option<&Path>, explicit_hermes: Opti
         os: format!("{} ({})", std::env::consts::OS, std::env::consts::ARCH),
         total_ram_gb,
         available_ram_gb,
-        recommend_light_mode: total_ram_gb <= 6.0,
+        recommend_light_mode: total_ram_gb <= 6.0 || available_ram_gb < 1.5,
         elevated_admin: is_windows_elevated_admin(),
         drives,
         hermes_detected,
@@ -188,5 +216,32 @@ pub fn collect_system_probe(explicit_msshi: Option<&Path>, explicit_hermes: Opti
         recommended_temp_dir: temp_dir.display().to_string(),
         ml_preflight_ok,
         ml_preflight_note,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_installed_version_from_state_json_release_slot() {
+        let base = std::env::temp_dir().join(format!("msshi-connect-probe-test-{}", std::process::id()));
+        let rel_id = "0cc7c1f049ec11acaca1b3fa";
+        let rel_dir = base.join("releases").join(rel_id);
+        std::fs::create_dir_all(&rel_dir).unwrap();
+        std::fs::write(
+            base.join("state.json"),
+            format!(r#"{{"current":"{rel_id}"}}"#),
+        )
+        .unwrap();
+        std::fs::write(
+            rel_dir.join("VERSION.json"),
+            r#"{"version":"3.2.2"}"#,
+        )
+        .unwrap();
+
+        let detected = read_installed_msshi_version(&base);
+        let _ = std::fs::remove_dir_all(&base);
+        assert_eq!(detected.as_deref(), Some("3.2.2"));
     }
 }

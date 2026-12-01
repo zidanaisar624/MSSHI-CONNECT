@@ -11,15 +11,31 @@ use msshi_connect_core::{
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Deserialize;
 use std::{
+    io::Read,
     path::{Path, PathBuf},
     process::Command,
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
+const MAX_JSON_BODY_BYTES: usize = 256 * 1024;
+
 #[derive(Debug, Default, Deserialize)]
 struct ClassifyRequestBody {
     target_ref: Option<String>,
     changed_paths: Option<Vec<String>>,
+}
+
+fn read_bounded_body(req: &mut Request, max_bytes: usize) -> Result<String, (u16, &'static str)> {
+    let mut buf = Vec::new();
+    let limit = (max_bytes as u64).saturating_add(1);
+    req.as_reader()
+        .take(limit)
+        .read_to_end(&mut buf)
+        .map_err(|_| (400, "Gagal membaca body permintaan"))?;
+    if buf.len() > max_bytes {
+        return Err((413, "Payload melebihi batas ukuran aman (256 KB)"));
+    }
+    String::from_utf8(buf).map_err(|_| (400, "Body permintaan bukan UTF-8 yang valid"))
 }
 
 fn embedded_asset(rel: &str) -> Option<&'static [u8]> {
@@ -37,10 +53,14 @@ fn embedded_asset(rel: &str) -> Option<&'static [u8]> {
 
 fn json_response(status: u16, body: &impl serde::Serialize) -> Response<std::io::Cursor<Vec<u8>>> {
     let raw = serde_json::to_vec(body).unwrap_or_else(|_| b"{}".to_vec());
-    let header = Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap();
+    let ct = Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap();
+    let nosniff = Header::from_bytes("X-Content-Type-Options", "nosniff").unwrap();
+    let nocache = Header::from_bytes("Cache-Control", "no-store").unwrap();
     Response::from_data(raw)
         .with_status_code(StatusCode(status))
-        .with_header(header)
+        .with_header(ct)
+        .with_header(nosniff)
+        .with_header(nocache)
 }
 
 pub fn embedded_interface_ok() -> bool {
@@ -51,7 +71,9 @@ pub fn embedded_interface_ok() -> bool {
 
 fn static_file_response(rel: &str, mime: &str) -> Response<std::io::Cursor<Vec<u8>>> {
     if let Some(asset) = embedded_asset(rel) {
-        return Response::from_data(asset.to_vec()).with_header(Header::from_bytes("Content-Type", mime).unwrap());
+        return Response::from_data(asset.to_vec())
+            .with_header(Header::from_bytes("Content-Type", mime).unwrap())
+            .with_header(Header::from_bytes("X-Content-Type-Options", "nosniff").unwrap());
     }
     Response::from_string("Not Found").with_status_code(StatusCode(404))
 }
@@ -146,50 +168,56 @@ pub fn run_gui_server(port: u16, cache_dir: PathBuf) -> Result<(), String> {
             (Method::Get, "/api/github/releases") => json_response(200, &github.fetch_catalog()),
             (Method::Get, "/api/prefs") => json_response(200, &load_prefs(&msshi_home)),
             (Method::Post, "/api/update/classify") => {
-                let mut body = String::new();
-                let _ = req.as_reader().read_to_string(&mut body);
-                let parsed: ClassifyRequestBody = serde_json::from_str(&body).unwrap_or_default();
-                let prefs = load_prefs(&msshi_home);
-                let target_ref = parsed.target_ref.unwrap_or_else(|| prefs.selected_ref.clone());
-                let sample = parsed.changed_paths.filter(|v| !v.is_empty()).unwrap_or_else(|| vec![
-                    "scripts/msshi_cli.py".to_string(),
-                    "hermes_plugins/msshi-auto-trim/plugin.py".to_string(),
-                    "skills/open-code-review/SKILL.md".to_string(),
-                    "optional/mcp-for-blender/SKILL.md".to_string(),
-                    "optional/raea/SKILL.md".to_string(),
-                ]);
-                let classified = classify_msshi_update(&target_ref, &sample, &prefs);
-                json_response(200, &classified)
+                match read_bounded_body(&mut req, MAX_JSON_BODY_BYTES) {
+                    Ok(body) => {
+                        let parsed: ClassifyRequestBody = serde_json::from_str(&body).unwrap_or_default();
+                        let prefs = load_prefs(&msshi_home);
+                        let target_ref = parsed.target_ref.unwrap_or_else(|| prefs.selected_ref.clone());
+                        let sample = parsed.changed_paths.filter(|v| !v.is_empty()).unwrap_or_else(|| vec![
+                            "scripts/msshi_cli.py".to_string(),
+                            "hermes_plugins/msshi-auto-trim/plugin.py".to_string(),
+                            "skills/open-code-review/SKILL.md".to_string(),
+                            "optional/mcp-for-blender/SKILL.md".to_string(),
+                            "optional/raea/SKILL.md".to_string(),
+                        ]);
+                        let classified = classify_msshi_update(&target_ref, &sample, &prefs);
+                        json_response(200, &classified)
+                    }
+                    Err((code, msg)) => json_response(code, &serde_json::json!({"error": msg})),
+                }
             }
             (Method::Put, "/api/prefs") => {
-                let mut body = String::new();
-                let _ = req.as_reader().read_to_string(&mut body);
-                match serde_json::from_str::<ConnectPrefs>(&body).and_then(|p| Ok(save_prefs(&msshi_home, &p))) {
-                    Ok(Ok(saved)) => json_response(200, &saved),
-                    Ok(Err(e)) => json_response(400, &serde_json::json!({"error": e})),
-                    Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
+                match read_bounded_body(&mut req, MAX_JSON_BODY_BYTES) {
+                    Ok(body) => match serde_json::from_str::<ConnectPrefs>(&body).map(|p| save_prefs(&msshi_home, &p)) {
+                        Ok(Ok(saved)) => json_response(200, &saved),
+                        Ok(Err(e)) => json_response(400, &serde_json::json!({"error": e})),
+                        Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
+                    },
+                    Err((code, msg)) => json_response(code, &serde_json::json!({"error": msg})),
                 }
             }
             (Method::Post, "/api/install/dry-run") => {
-                let mut body = String::new();
-                let _ = req.as_reader().read_to_string(&mut body);
-                match serde_json::from_str::<InstallPlanRequest>(&body) {
-                    Ok(plan) => json_response(200, &build_dry_run(&plan)),
-                    Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
+                match read_bounded_body(&mut req, MAX_JSON_BODY_BYTES) {
+                    Ok(body) => match serde_json::from_str::<InstallPlanRequest>(&body) {
+                        Ok(plan) => json_response(200, &build_dry_run(&plan)),
+                        Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
+                    },
+                    Err((code, msg)) => json_response(code, &serde_json::json!({"error": msg})),
                 }
             }
             (Method::Post, "/api/install/apply") => {
-                let mut body = String::new();
-                let _ = req.as_reader().read_to_string(&mut body);
-                match serde_json::from_str::<InstallPlanRequest>(&body) {
-                    Ok(plan) => {
-                        let dry = build_dry_run(&plan);
-                        match write_receipt(&msshi_home, &plan, "PLANNED") {
-                            Ok(receipt) => json_response(200, &serde_json::json!({"ok": true, "dry_run": dry, "receipt": receipt})),
-                            Err(e) => json_response(500, &serde_json::json!({"error": e})),
+                match read_bounded_body(&mut req, MAX_JSON_BODY_BYTES) {
+                    Ok(body) => match serde_json::from_str::<InstallPlanRequest>(&body) {
+                        Ok(plan) => {
+                            let dry = build_dry_run(&plan);
+                            match write_receipt(&msshi_home, &plan, "PLANNED") {
+                                Ok(receipt) => json_response(200, &serde_json::json!({"ok": true, "dry_run": dry, "receipt": receipt})),
+                                Err(e) => json_response(500, &serde_json::json!({"error": e})),
+                            }
                         }
-                    }
-                    Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
+                        Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
+                    },
+                    Err((code, msg)) => json_response(code, &serde_json::json!({"error": msg})),
                 }
             }
             (Method::Post, "/api/install/core") => {
@@ -209,14 +237,15 @@ pub fn run_gui_server(port: u16, cache_dir: PathBuf) -> Result<(), String> {
                 json_response(200, &scan_connect_hub(probe.recommend_light_mode))
             }
             (Method::Post, "/api/connect/apply") => {
-                let mut body = String::new();
-                let _ = req.as_reader().read_to_string(&mut body);
-                match serde_json::from_str::<ConnectHubState>(&body) {
-                    Ok(st) => match save_connect_hub_prefs(&msshi_home, st) {
-                        Ok(saved) => json_response(200, &saved),
-                        Err(e) => json_response(500, &serde_json::json!({"error": e})),
+                match read_bounded_body(&mut req, MAX_JSON_BODY_BYTES) {
+                    Ok(body) => match serde_json::from_str::<ConnectHubState>(&body) {
+                        Ok(st) => match save_connect_hub_prefs(&msshi_home, st) {
+                            Ok(saved) => json_response(200, &saved),
+                            Err(e) => json_response(500, &serde_json::json!({"error": e})),
+                        },
+                        Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
                     },
-                    Err(e) => json_response(400, &serde_json::json!({"error": e.to_string()})),
+                    Err((code, msg)) => json_response(code, &serde_json::json!({"error": msg})),
                 }
             }
             (Method::Post, "/api/launch/doctor") => {

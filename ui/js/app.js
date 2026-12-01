@@ -13,13 +13,54 @@ function setStatus(msg) {
   $("status-msg").textContent = msg;
 }
 
+let lastModalTrigger = null;
+
+function openModal(modalId, triggerEl) {
+  lastModalTrigger = triggerEl || document.activeElement;
+  const modal = $(modalId);
+  modal.classList.remove("hidden");
+  const focusable = modal.querySelector("button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex='-1'])");
+  if (focusable) focusable.focus();
+}
+
+function closeModal(modalId) {
+  $(modalId).classList.add("hidden");
+  if (lastModalTrigger && typeof lastModalTrigger.focus === "function") {
+    lastModalTrigger.focus();
+  }
+  lastModalTrigger = null;
+}
+
+function activateTab(btn, shouldFocus = false) {
+  document.querySelectorAll(".tab").forEach((b) => {
+    const active = b === btn;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+    b.setAttribute("tabindex", active ? "0" : "-1");
+  });
+  document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+  $("tab-" + btn.dataset.tab).classList.add("active");
+  if (shouldFocus) btn.focus();
+}
+
 function renderTabs() {
-  document.querySelectorAll(".tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      $("tab-" + btn.dataset.tab).classList.add("active");
+  const tabButtons = [...document.querySelectorAll(".tab")];
+  tabButtons.forEach((btn, idx) => {
+    btn.addEventListener("click", () => activateTab(btn, false));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        activateTab(tabButtons[(idx + 1) % tabButtons.length], true);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        activateTab(tabButtons[(idx - 1 + tabButtons.length) % tabButtons.length], true);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        activateTab(tabButtons[0], true);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        activateTab(tabButtons[tabButtons.length - 1], true);
+      }
     });
   });
 }
@@ -61,6 +102,8 @@ function renderGitHubAndPrefs() {
   const on = Boolean(pr.auto_upgrade_enabled);
   $("btn-auto-on").classList.toggle("active", on);
   $("btn-auto-off").classList.toggle("active", !on);
+  $("btn-auto-on").setAttribute("aria-pressed", String(on));
+  $("btn-auto-off").setAttribute("aria-pressed", String(!on));
   $("policy-row").classList.toggle("hidden", !on);
   $("sel-policy").value = pr.auto_upgrade_policy;
   $("sel-channel").value = pr.channel;
@@ -80,18 +123,18 @@ function renderGitHubAndPrefs() {
 function renderCatalog() {
   const c = state.catalog;
   if (!c) return;
-  $("sel-mode").innerHTML = c.setup_modes.map((m) => `<option value="${m}">${m}</option>`).join("");
-  $("sel-platform").innerHTML = c.target_platforms.map((p) => `<option value="${p}">${p}</option>`).join("");
+  $("sel-mode").innerHTML = c.setup_modes.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+  $("sel-platform").innerHTML = c.target_platforms.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
   $("sel-mode").value = state.setup.mode;
   $("sel-platform").value = state.setup.platform;
   $("sel-default-bot").value = state.setup.default_bot;
 
-  $("core-plugins-list").innerHTML = c.core_plugins.map((p) => `<span class="pill pill-ok">✓ ${p}</span>`).join("");
+  $("core-plugins-list").innerHTML = c.core_plugins.map((p) => `<span class="pill pill-ok">✓ ${escapeHtml(p)}</span>`).join("");
 
   $("preset-grid").innerHTML = c.presets
     .map(
-      (pr) => `<button type="button" class="preset-card ${state.selectedPreset === pr.id ? "selected" : ""}" data-preset="${pr.id}">
-        <strong>${pr.label}</strong><span>${pr.subtitle}</span>
+      (pr) => `<button type="button" class="preset-card ${state.selectedPreset === pr.id ? "selected" : ""}" data-preset="${escapeHtml(pr.id)}">
+        <strong>${escapeHtml(pr.label)}</strong><span>${escapeHtml(pr.subtitle)}</span>
       </button>`
     )
     .join("");
@@ -108,9 +151,9 @@ function renderCatalog() {
   $("addons-list").innerHTML = c.addons
     .map(
       (a) => `<div class="checkbox-card">
-        <label><input type="checkbox" data-addon="${a.id}" ${state.setup.addons.includes(a.id) ? "checked" : ""}>
-          <strong>${a.name}</strong> <span class="pill pill-info">${a.owner_bot}</span></label>
-        <p class="muted">${a.disk_estimate} · ${a.ram_note} · ${a.os_note}</p>
+        <label><input type="checkbox" data-addon="${escapeHtml(a.id)}" ${state.setup.addons.includes(a.id) ? "checked" : ""}>
+          <strong>${escapeHtml(a.name)}</strong> <span class="pill pill-info">${escapeHtml(a.owner_bot)}</span></label>
+        <p class="muted">${escapeHtml(a.disk_estimate)} · ${escapeHtml(a.ram_note)} · ${escapeHtml(a.os_note)}</p>
       </div>`
     )
     .join("");
@@ -127,9 +170,9 @@ function renderCatalog() {
   $("sources-list").innerHTML = c.context_sources
     .map(
       (s) => `<div class="checkbox-card">
-        <label><input type="checkbox" data-source="${s.id}" ${state.setup.context_sources.includes(s.id) ? "checked" : ""}>
-          <strong>${s.name}</strong> <span class="pill pill-amber">${s.owner_bot}</span></label>
-        <p class="muted">${s.summary}</p>
+        <label><input type="checkbox" data-source="${escapeHtml(s.id)}" ${state.setup.context_sources.includes(s.id) ? "checked" : ""}>
+          <strong>${escapeHtml(s.name)}</strong> <span class="pill pill-amber">${escapeHtml(s.owner_bot)}</span></label>
+        <p class="muted">${escapeHtml(s.summary)}</p>
       </div>`
     )
     .join("");
@@ -229,21 +272,22 @@ function wireEvents() {
     setStatus(`GitHub diperbarui (${state.github.connection_status}).`);
   });
 
-  $("btn-show-changelog").addEventListener("click", () => {
+  $("btn-show-changelog").addEventListener("click", (e) => {
     $("changelog-body").textContent = state.github?.changelog_preview || "Belum ada changelog dimuat.";
-    $("changelog-modal").classList.remove("hidden");
+    openModal("changelog-modal", e.currentTarget);
   });
-  $("btn-changelog-close").addEventListener("click", () => $("changelog-modal").classList.add("hidden"));
+  $("btn-changelog-close").addEventListener("click", () => closeModal("changelog-modal"));
 
-  $("btn-smart-classify").addEventListener("click", async () => {
+  $("btn-smart-classify").addEventListener("click", async (e) => {
+    const trigger = e.currentTarget;
     const targetRef = resolveEffectiveRef(state.prefs, state.github);
     const classified = await apiRequest("/api/update/classify", {
       method: "POST",
       body: { target_ref: targetRef },
     });
     $("system-silent-banner").innerHTML = classified.system_auto_apply_silent
-      ? `✓ <strong>Update Masalah Sistem (${classified.system_patches.length} patch inti):</strong> Contoh perubahan inti yang termasuk dalam kebijakan pilihan Anda.`
-      : `ℹ️ Mode Manual aktif: ${classified.system_patches.length} contoh perubahan inti untuk ditinjau.`;
+      ? `✓ <strong>Update Masalah Sistem (${escapeHtml(classified.system_patches.length)} patch inti):</strong> Contoh perubahan inti yang termasuk dalam kebijakan pilihan Anda.`
+      : `ℹ️ Mode Manual aktif: ${escapeHtml(classified.system_patches.length)} contoh perubahan inti untuk ditinjau.`;
 
     $("feature-prompt-list").innerHTML = (classified.optional_features || [])
       .map(
@@ -254,14 +298,14 @@ function wireEvents() {
         </div>`
       )
       .join("");
-    $("feature-prompt-modal").classList.remove("hidden");
+    openModal("feature-prompt-modal", trigger);
   });
 
   $("btn-feature-skip-all").addEventListener("click", async () => {
     const allIds = [...$("feature-prompt-list").querySelectorAll("input[data-feat]")].map((i) => i.dataset.feat);
     state.prefs.skipped_features = [...new Set([...(state.prefs.skipped_features || []), ...allIds])];
     state.prefs = await apiRequest("/api/prefs", { method: "PUT", body: state.prefs });
-    $("feature-prompt-modal").classList.add("hidden");
+    closeModal("feature-prompt-modal");
     setStatus("Preferensi tersimpan. Semua fitur contoh dilewati.");
   });
 
@@ -272,7 +316,7 @@ function wireEvents() {
     state.prefs.approved_features = approved;
     state.prefs.skipped_features = skipped;
     state.prefs = await apiRequest("/api/prefs", { method: "PUT", body: state.prefs });
-    $("feature-prompt-modal").classList.add("hidden");
+    closeModal("feature-prompt-modal");
     setStatus(`Preferensi tersimpan. ${approved.length} fitur dipilih dan ${skipped.length} dilewati.`);
   });
 
@@ -321,7 +365,8 @@ function wireEvents() {
     } catch (e) { setStatus(e.message); }
     finally { button.disabled = false; }
   });
-  $("btn-apply-open").addEventListener("click", async () => {
+  $("btn-apply-open").addEventListener("click", async (e) => {
+    const trigger = e.currentTarget;
     const dry = await apiRequest("/api/install/dry-run", { method: "POST", body: collectPlanPayload() });
     $("confirm-summary").textContent = [
       `Target Ref     : ${dry.target_ref} (SHA: ${dry.commit_sha || "offline/local"})`,
@@ -334,14 +379,14 @@ function wireEvents() {
     ].join("\n");
     $("chk-confirm-zone2").checked = false;
     $("btn-confirm-go").disabled = true;
-    $("confirm-modal").classList.remove("hidden");
+    openModal("confirm-modal", trigger);
   });
 
   $("chk-confirm-zone2").addEventListener("change", (e) => { $("btn-confirm-go").disabled = !e.target.checked; });
-  $("btn-confirm-cancel").addEventListener("click", () => $("confirm-modal").classList.add("hidden"));
+  $("btn-confirm-cancel").addEventListener("click", () => closeModal("confirm-modal"));
 
   $("btn-confirm-go").addEventListener("click", async () => {
-    $("confirm-modal").classList.add("hidden");
+    closeModal("confirm-modal");
     setStatus("Menyimpan rencana pilihanmu...");
     try {
       const res = await apiRequest("/api/install/apply", { method: "POST", body: collectPlanPayload() });
@@ -351,6 +396,12 @@ function wireEvents() {
       document.querySelector('.tab[data-tab="logs"]').click();
       setStatus(`Rencana tersimpan: ${res.receipt?.receipt_id || "ok"}`);
     } catch (e) { setStatus("Gagal menyimpan rencana: " + e.message); }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const open = document.querySelector(".modal:not(.hidden)");
+    if (open) closeModal(open.id);
   });
 
   $("btn-refresh-receipts").addEventListener("click", async () => {

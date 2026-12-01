@@ -26,23 +26,23 @@
   </header>
 
   <section class="hero-strip">
-    <img src="/assets/msshi-connect-banner-ui.png" alt="MSSHI Connect 1.0.2 untuk memasang Core v3.2.2" class="hero-img">
+    <img src="/assets/msshi-connect-banner-ui.png" alt="MSSHI Connect 1.0.2 untuk memasang Core v3.2.2" class="hero-img" width="1500" height="242" fetchpriority="high" decoding="sync">
     <div id="admin-warning" class="alert alert-danger hidden">
       ⚠️ <strong>PERINGATAN ANTI-ADMIN-LOCK:</strong> Aplikasi berjalan sebagai Administrator Windows! Tutup dan jalankan sebagai user biasa agar file <code>config.yaml</code> Hermes Desktop tidak terkunci <code>Permission denied</code>.
     </div>
   </section>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="home" role="tab">1. Beranda &amp; Versi</button>
-    <button class="tab" data-tab="setup" role="tab">2. Setup &amp; Mode</button>
-    <button class="tab" data-tab="addons" role="tab">3. Skills &amp; Add-on</button>
-    <button class="tab" data-tab="connect" role="tab">4. Connect Hub</button>
-    <button class="tab" data-tab="logs" role="tab">5. Eksekusi &amp; Riwayat</button>
+  <nav class="tabs" role="tablist" aria-label="Menu utama MSSHI Connect">
+    <button id="tab-btn-home" class="tab active" data-tab="home" role="tab" aria-selected="true" aria-controls="tab-home" tabindex="0">1. Beranda &amp; Versi</button>
+    <button id="tab-btn-setup" class="tab" data-tab="setup" role="tab" aria-selected="false" aria-controls="tab-setup" tabindex="-1">2. Setup &amp; Mode</button>
+    <button id="tab-btn-addons" class="tab" data-tab="addons" role="tab" aria-selected="false" aria-controls="tab-addons" tabindex="-1">3. Skills &amp; Add-on</button>
+    <button id="tab-btn-connect" class="tab" data-tab="connect" role="tab" aria-selected="false" aria-controls="tab-connect" tabindex="-1">4. Connect Hub</button>
+    <button id="tab-btn-logs" class="tab" data-tab="logs" role="tab" aria-selected="false" aria-controls="tab-logs" tabindex="-1">5. Eksekusi &amp; Riwayat</button>
   </nav>
 
   <main class="container">
     <!-- TAB 1: BERANDA & VERSI -->
-    <section id="tab-home" class="panel active">
+    <section id="tab-home" class="panel active" role="tabpanel" aria-labelledby="tab-btn-home">
       <div class="grid-2">
         <article class="card">
           <h2>🖥️ Status Perangkat &amp; Hermes</h2>
@@ -58,8 +58,8 @@
           <div class="form-row">
             <label>Pilihan versi untuk rencana</label>
             <div class="toggle-group">
-              <button id="btn-auto-on" class="seg active" type="button">ON (Auto-Cek)</button>
-              <button id="btn-auto-off" class="seg" type="button">OFF (Pilih Mandiri)</button>
+              <button id="btn-auto-on" class="seg active" type="button" aria-pressed="true">ON (Auto-Cek)</button>
+              <button id="btn-auto-off" class="seg" type="button" aria-pressed="false">OFF (Pilih Mandiri)</button>
             </div>
           </div>
           <div id="policy-row" class="form-row">
@@ -101,7 +101,7 @@
     </section>
 
     <!-- TAB 2: SETUP & MODE -->
-    <section id="tab-setup" class="panel">
+    <section id="tab-setup" class="panel" role="tabpanel" aria-labelledby="tab-btn-setup">
       <div class="grid-2">
         <article class="card">
           <h2>⚙️ Mode Setup &amp; Platform Target</h2>
@@ -153,7 +153,7 @@
     </section>
 
     <!-- TAB 3: SKILLS & ADD-ON -->
-    <section id="tab-addons" class="panel">
+    <section id="tab-addons" class="panel" role="tabpanel" aria-labelledby="tab-btn-addons">
       <article class="card">
         <h2>🧩 Plugin Inti MSSHI (Aktif Standar · 0 Pengubahan Provider)</h2>
         <div id="core-plugins-list" class="pill-row"></div>
@@ -171,7 +171,7 @@
     </section>
 
     <!-- TAB 4: CONNECT HUB -->
-    <section id="tab-connect" class="panel">
+    <section id="tab-connect" class="panel" role="tabpanel" aria-labelledby="tab-btn-connect">
       <article class="card">
         <div class="card-header-flex">
           <h2>🔗 MSSHI Connect Hub (Bot ↔ CLI-Anything ↔ Aplikasi)</h2>
@@ -213,7 +213,7 @@
     </section>
 
     <!-- TAB 5: EKSEKUSI & RIWAYAT -->
-    <section id="tab-logs" class="panel">
+    <section id="tab-logs" class="panel" role="tabpanel" aria-labelledby="tab-btn-logs">
       <div class="grid-2">
         <article class="card">
           <h2>🧪 Pratinjau Dry-Run &amp; Log Eksekusi</h2>
@@ -243,9 +243,9 @@
   </footer>
 
   <!-- MODAL KONFIRMASI WAJIB -->
-  <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
     <div class="modal-box">
-      <h3>Simpan rencana pemasangan</h3>
+      <h3 id="confirm-modal-title">Simpan rencana pemasangan</h3>
       <div id="confirm-summary" class="console"></div>
       <label class="confirm-check">
         <input id="chk-confirm-zone2" type="checkbox">
@@ -259,9 +259,9 @@
   </div>
 
   <!-- MODAL CHANGELOG -->
-  <div id="changelog-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div id="changelog-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="changelog-modal-title">
     <div class="modal-box">
-      <h3>📜 Pratinjau CHANGELOG GitHub</h3>
+      <h3 id="changelog-modal-title">📜 Pratinjau CHANGELOG GitHub</h3>
       <pre id="changelog-body" class="console"></pre>
       <div class="card-actions">
         <button id="btn-changelog-close" class="btn btn-secondary" type="button">Tutup</button>
@@ -270,9 +270,9 @@
   </div>
 
   <!-- MODAL SMART UPDATE: SISTEM AUTO TANPA TANYA vs PILIH FITUR TERTENTU -->
-  <div id="feature-prompt-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div id="feature-prompt-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="feature-prompt-modal-title">
     <div class="modal-box">
-      <h3>Simulasi pembaruan dan pilihan fitur</h3>
+      <h3 id="feature-prompt-modal-title">Simulasi pembaruan dan pilihan fitur</h3>
       <div id="system-silent-banner" class="alert" style="background:rgba(16,185,129,.15);border:1px solid #10B981;color:#A7F3D0"></div>
       <p class="muted mt-12">⚠️ <strong>Peringatan Fitur Opsional Baru:</strong> Pilih fitur yang ingin dicatat untuk pembaruan berikutnya.</p>
       <div id="feature-prompt-list" class="check-list mt-8"></div>
