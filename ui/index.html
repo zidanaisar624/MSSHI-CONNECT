@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>MSSHI Installer &amp; Connect v1.0.2</title>
+  <title>MSSHI Installer &amp; Connect v1.1.0</title>
   <link rel="icon" type="image/png" href="/assets/msshi-connect-icon-64.png">
   <link rel="stylesheet" href="/styles/cyber-noir.css">
 </head>
@@ -14,7 +14,7 @@
       <img src="/assets/msshi-connect-icon-64.png" alt="MSSHI Connect Logo" width="34" height="34">
       <div>
         <div class="brand-title">MSSHI <span>INSTALLER &amp; CONNECT</span></div>
-        <div class="brand-sub">v1.0.2 · Rust + Vanilla JS · 3-Zone Safe · 0 Kredit AI</div>
+        <div class="brand-sub">v1.1.0 · Rust + Vanilla JS · 3-Zone Safe · 0 Kredit AI</div>
       </div>
     </div>
     <div class="top-badges">
@@ -26,7 +26,7 @@
   </header>
 
   <section class="hero-strip">
-    <img src="/assets/msshi-connect-banner-ui.png" alt="MSSHI Connect 1.0.2 untuk memasang Core v3.2.2" class="hero-img" width="1500" height="242" fetchpriority="high" decoding="sync">
+    <img src="/assets/msshi-connect-banner-ui.png" alt="MSSHI Connect 1.1.0 untuk memasang Core v3.3.0" class="hero-img" width="1500" height="242" fetchpriority="high" decoding="sync">
     <div id="admin-warning" class="alert alert-danger hidden">
       ⚠️ <strong>PERINGATAN ANTI-ADMIN-LOCK:</strong> Aplikasi berjalan sebagai Administrator Windows! Tutup dan jalankan sebagai user biasa agar file <code>config.yaml</code> Hermes Desktop tidak terkunci <code>Permission denied</code>.
     </div>
@@ -74,17 +74,17 @@
           <div class="form-row">
             <label for="sel-channel">Kanal Versi</label>
             <select id="sel-channel">
-              <option value="stable">Stable Releases (Tag resmi: v3.2.2, v3.2.1, v3.1.2, dst.)</option>
+              <option value="stable">Stable Releases (Tag resmi: v3.3.0, v3.2.5, v3.2.4, v3.2.3, v3.2.2, v3.2.1, dst.)</option>
               <option value="main">Rolling main (Fitur paling mutakhir tiap commit)</option>
             </select>
           </div>
           <div class="form-row">
             <label for="sel-version">Pilih Versi Mandiri</label>
-            <select id="sel-version"><option value="v3.2.2">v3.2.2 (Stable Terbaru)</option><option value="v3.2.1">v3.2.1 (Stable Sebelumnya)</option><option value="v3.1.2">v3.1.2 (Baseline Sebelumnya)</option></select>
+            <select id="sel-version"><option value="v3.3.0">v3.3.0 (Stable Terbaru)</option><option value="v3.2.5">v3.2.5 (Fondasi Pra-v3.3.0 + Human Voice)</option><option value="v3.2.4">v3.2.4 (Estimator &amp; Origin)</option><option value="v3.2.2">v3.2.2 (Stable Sebelumnya)</option><option value="v3.2.1">v3.2.1 (Stable Sebelumnya)</option><option value="v3.1.2">v3.1.2 (Baseline Sebelumnya)</option></select>
           </div>
           <div class="form-row">
             <label for="inp-local-source">Atau Folder/ZIP Sumber Lokal (Offline)</label>
-            <input id="inp-local-source" type="text" placeholder="Opsional: D:\Paket\MSSHI-v3.2.2.zip">
+            <input id="inp-local-source" type="text" placeholder="Opsional: D:\Paket\MSSHI-v3.3.0.zip">
           </div>
           <div class="card-actions">
             <button id="btn-check-github" class="btn btn-secondary btn-sm" type="button">Cek Update GitHub</button>
@@ -231,73 +231,188 @@
     </section>
 
     <!-- TAB 6: ESTIMATOR SALDO BERSAMA & PATH TO ORIGIN (0 KREDIT) -->
-    <section id="tab-estimator" class="panel" role="tabpanel" aria-labelledby="tab-btn-estimator">
-      <div class="grid-2">
-        <article class="card">
-          <h2>🛡️ Pratinjau Biaya &amp; Saldo Bersama (TokenShield $1.00)</h2>
-          <div id="est-first-line" class="alert" style="background:rgba(245,158,11,.14);border:1px solid #F59E0B;color:#FDE68A">
-            Klik "Pratinjau Biaya" untuk melihat sisa saldo sesudah tugas tanpa mengirim prompt.
-          </div>
-          <div class="form-row mt-8">
-            <label for="est-bot">Bot &amp; Mode</label>
-            <select id="est-bot">
-              <option value="val">Val (Riset · Dewan 2 Putaran)</option>
-              <option value="yukino">Yukino (Harian · Tanpa Dewan)</option>
-              <option value="shizuka">Shizuka (Mentor · Advisor)</option>
-              <option value="kiki-chii">Kiki-Chii (Kreatif)</option>
-              <option value="shikaku">Shikaku (Coding &amp; Audit)</option>
-            </select>
-          </div>
-          <div class="form-row">
-            <label for="est-balance">Saldo Tercatat (USD · Kurs simulasi Rp16.000)</label>
-            <input id="est-balance" type="number" step="0.01" value="1.10">
-          </div>
-          <div class="form-row">
-            <label for="est-max-cost">Batas Biaya Tugas (USD)</label>
-            <input id="est-max-cost" type="number" step="0.01" value="0.12">
-          </div>
-          <div class="checkbox-card mt-8">
-            <label><input id="est-unknown-rate" type="checkbox"> Simulasi tarif belum diketahui (<code>null</code>)</label>
-            <label><input id="est-verified-free" type="checkbox"> Langkah luring gratis terverifikasi (<code>$0</code>)</label>
-          </div>
-          <div class="card-actions mt-12">
-            <button id="btn-est-preview" class="btn btn-secondary btn-sm" type="button">Pratinjau Biaya</button>
-            <button id="btn-est-recalc" class="btn btn-ghost btn-sm" type="button">Hitung ulang dengan satu bot</button>
-            <button id="btn-est-proceed" class="btn btn-primary btn-sm" type="button" disabled>Lanjut (Lolos Cadangan)</button>
-          </div>
-          <pre id="est-detail-box" class="console mt-8">Belum ada pratinjau biaya.</pre>
-        </article>
+<!-- Replace the existing #tab-estimator section. The tab button lives in the host navigation. -->
+<section id="tab-estimator" class="panel astra-tab6" role="tabpanel" aria-labelledby="tab-btn-estimator">
+  <div class="astra-grid">
+    <section class="card astra-card" aria-labelledby="est-heading">
+      <h2 id="est-heading">Apakah saldo cukup?</h2>
+      <p>Hitung sisa terendah setelah biaya tugas dan reservasi bot lain. Cadangan bersama minimal <strong>$1.00</strong>.</p>
+      <p id="est-first-line" class="alert astra-live" role="status" aria-live="polite" aria-atomic="true">Masukkan saldo dan batas biaya, lalu hitung pratinjau.</p>
 
-        <article class="card">
-          <h2>🎨 Validator Brief Path to Origin (Panduan 70/30)</h2>
-          <div class="form-row">
-            <label for="orig-material">1. Bahan Orisinal Konkret Pengguna</label>
-            <input id="orig-material" type="text" placeholder="Contoh: Rekaman uji impor GLB di laptop kampus 4 GB">
-          </div>
-          <div class="form-row">
-            <label for="orig-audience">2. Audiens &amp; Hasil yang Dicapai</label>
-            <input id="orig-audience" type="text" placeholder="Contoh: Mahasiswa DKV pengguna laptop standar">
-          </div>
-          <div class="form-row">
-            <label for="orig-diff">3. Pembeda yang Terlihat pada Karya</label>
-            <input id="orig-diff" type="text" placeholder="Contoh: Buka dengan percobaan gagal lalu 2 perbaikan nyata">
-          </div>
-          <div class="checkbox-card mt-8">
-            <label><input id="orig-clone" type="checkbox"> Uji tolak permintaan meniru persis (clone verbatim)</label>
-            <label><input id="orig-approved" type="checkbox"> Pengguna menyetujui brief &amp; lingkup sumber ini</label>
-          </div>
-          <div class="card-actions mt-12">
-            <button id="btn-orig-validate" class="btn btn-primary btn-sm" type="button">Validasi Brief 70/30</button>
-          </div>
-          <pre id="orig-result-box" class="console mt-8">Belum ada validasi brief.</pre>
-        </article>
+      <dl class="astra-kpis" aria-label="Ringkasan simulasi dalam dolar Amerika">
+        <div><dt>Saldo tercatat</dt><dd id="est-kpi-balance">$1.10</dd></div>
+        <div><dt>Batas biaya tugas</dt><dd id="est-kpi-cost">$0.12</dd></div>
+        <div><dt>Sisa terendah</dt><dd id="est-kpi-remaining">Belum dihitung</dd></div>
+      </dl>
+      <div class="astra-fields">
+        <div class="form-row">
+          <label for="est-bot">Bot untuk simulasi</label>
+          <select id="est-bot">
+            <option value="val">Val</option>
+            <option value="yukino">Yukino</option>
+            <option value="shizuka">Sensei Shizuka</option>
+            <option value="kiki-chii">Kiki-Chii</option>
+            <option value="shikaku">Shikaku / Sir Robot</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="est-balance">Saldo tercatat (USD)</label>
+          <input id="est-balance" type="number" required min="0" step="0.01" value="1.10" aria-describedby="est-fx">
+        </div>
+        <div class="form-row">
+          <label for="est-max-cost">Batas biaya tugas (USD)</label>
+          <input id="est-max-cost" type="number" required min="0" step="0.01" value="0.12" aria-describedby="est-fx">
+        </div>
       </div>
+      <p id="est-fx" class="astra-muted">Kurs simulasi tetap Rp16.000 per dolar. Kamu bisa mengubah saldo dan batas biaya tugas.</p>
+      <fieldset>
+        <legend>Kondisi biaya yang ingin disimulasikan</legend>
+        <label><input id="est-known-rate" type="radio" name="astra-est-rate" value="known" checked> Batas biaya diketahui</label>
+        <label><input id="est-unknown-rate" type="radio" name="astra-est-rate" value="unknown"> Biaya belum diketahui</label>
+        <label><input id="est-verified-free" type="radio" name="astra-est-rate" value="free"> Contoh tugas luring terverifikasi gratis ($0)</label>
+      </fieldset>
+      <div class="astra-actions">
+        <button id="btn-est-preview" class="btn btn-secondary" type="button">Pratinjau biaya</button>
+        <button id="btn-est-recalc" class="btn btn-ghost" type="button">Hitung ulang dengan satu bot</button>
+        <button id="btn-est-proceed" class="btn btn-primary" type="button" disabled>Lanjutkan simulasi</button>
+      </div>
+      <p class="astra-muted">Ketiga tombol hanya menjalankan simulasi. Jumlah permintaan yang dikirim ke model adalah nol.</p>
+      <details class="est-drawer">
+        <summary>Lihat rincian perhitungan</summary>
+        <p class="astra-muted">Periksa keputusan, reservasi, dan jumlah panggilan yang direncanakan pada hasil di bawah.</p>
+        <pre id="est-detail-box" class="console" tabindex="0" aria-label="Rincian estimasi dalam format JSON">Belum ada hasil.</pre>
+      </details>
     </section>
+
+    <section class="card astra-card" aria-labelledby="orig-heading">
+      <h2 id="orig-heading">Path to Origin · rancang karya sendiri</h2>
+      <p>Gunakan patokan 70% kontribusi sendiri dan 30% referensi sebagai arah kreatif. Jelaskan apa yang kamu buat, untuk siapa, dan apa ciri khasnya.</p>
+      <div class="astra-fields">
+        <div class="form-row">
+          <label for="orig-depth">Kedalaman penelusuran</label>
+          <select id="orig-depth">
+            <option value="single_work">1 karya</option>
+            <option value="single_account">Peta 1 akun</option>
+            <option value="multi_account">Sintesis 2–5 akun</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="orig-goal">Tujuan karya</label>
+          <select id="orig-goal">
+            <option value="general">Kreasi umum</option>
+            <option value="personal_branding">Personal branding</option>
+            <option value="sales_conversion">Konversi penjualan</option>
+            <option value="recruitment_portfolio">Portofolio rekrutmen</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="orig-material">1. Bahan asli milikmu</label>
+        <textarea id="orig-material" rows="2" required placeholder="Contoh: rekaman uji aplikasi di laptop kampus"></textarea>
+      </div>
+      <div class="form-row">
+        <label for="orig-audience">2. Audiens dan hasil yang kamu harapkan</label>
+        <textarea id="orig-audience" rows="2" required placeholder="Contoh: mahasiswa DKV bisa menyiapkan demo pertamanya"></textarea>
+      </div>
+      <div class="form-row">
+        <label for="orig-diff">3. Pembeda yang terlihat dalam karya</label>
+        <textarea id="orig-diff" rows="2" required placeholder="Contoh: tunjukkan percobaan gagal dan dua perbaikan nyata"></textarea>
+      </div>
+      <div class="form-row">
+        <label for="orig-source">Referensi yang ingin dipertimbangkan (opsional)</label>
+        <textarea id="orig-source" rows="2" aria-describedby="orig-source-status" placeholder="Satu tautan publik per baris"></textarea>
+        <span id="orig-source-status" class="astra-badge">Belum ada tautan</span>
+      </div>
+      <label for="orig-progress">Kelengkapan tiga unsur</label>
+      <progress id="orig-progress" max="3" value="0" aria-describedby="orig-count">0 dari 3</progress>
+      <span id="orig-count" aria-live="polite" aria-atomic="true">0/3 unsur terisi</span>
+      <fieldset>
+        <legend>Pemeriksaan brief</legend>
+        <label><input id="orig-clone" type="checkbox"> Permintaan mencakup penyalinan karya secara persis</label>
+        <label><input id="orig-approved" type="checkbox"> Saya menyetujui isi brief dan lingkup sumber pada versi ini</label>
+      </fieldset>
+      <div class="astra-actions">
+        <button id="btn-orig-validate" class="btn btn-secondary" type="button">Periksa brief</button>
+      </div>
+      <p id="orig-summary" class="astra-summary" role="status" aria-live="polite" aria-atomic="true">Brief belum diperiksa.</p>
+      <p class="astra-muted">Sumber yang memerlukan login mendapat status “belum dapat diperiksa”. Persetujuan publikasi diberikan terpisah.</p>
+      <details class="est-drawer">
+        <summary>Lihat rincian pemeriksaan</summary>
+        <pre id="orig-result-box" class="console" tabindex="0" aria-label="Rincian pemeriksaan brief dalam format JSON">Belum ada hasil.</pre>
+      </details>
+    </section>
+
+    <section class="card astra-card astra-wide" aria-labelledby="voice-heading">
+      <h2 id="voice-heading">MSSHIVoice · tekan untuk bicara</h2>
+      <p id="voice-preview-note"><strong>Simulasi lokal · 0 kredit.</strong> Lihat alur satu giliran tanpa membuka mikrofon, mengirim pesan, atau memutar audio.</p>
+      <div class="astra-fields">
+        <div class="form-row">
+          <label for="voice-profile">Profil yang berbicara</label>
+          <select id="voice-profile" aria-describedby="voice-profile-note voice-gender">
+            <option value="default">Default · Yukino jika ditetapkan di Hermes</option>
+            <option value="yukino">Yukino</option>
+            <option value="shizuka">Sensei Shizuka</option>
+            <option value="val">Val</option>
+            <option value="kiki-chii">Kiki-Chii</option>
+            <option value="shikaku">Shikaku / Sir Robot</option>
+            <option value="custom">Profil kustom</option>
+          </select>
+          <span id="voice-profile-note" class="astra-muted">Default mengikuti profil aktif. Pemetaan suara muncul jika profilnya diketahui.</span>
+          <span id="voice-gender" class="astra-badge">Warna suara · mengikuti profil</span>
+        </div>
+        <div id="voice-custom-field" class="form-row" hidden>
+          <label for="voice-custom-name">Nama bot kustom</label>
+          <input id="voice-custom-name" type="text" autocomplete="off" disabled>
+        </div>
+        <div class="form-row">
+          <label for="voice-state">Suasana bicara</label>
+          <select id="voice-state">
+            <option value="normal">Biasa</option>
+            <option value="calm">Tenang</option>
+            <option value="tired">Lelah</option>
+            <option value="incident">Penanganan insiden</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="voice-emotion">Ekspresi dalam simulasi</label>
+          <select id="voice-emotion">
+            <option value="NEUTRAL">Netral</option>
+            <option value="HAPPY">Senang</option>
+            <option value="EXCITED">Antusias</option>
+            <option value="SAD_EMPATHETIC">Sedih dan empatik</option>
+            <option value="CALM_REASSURING">Tenang dan menenteramkan</option>
+            <option value="SERIOUS_FOCUSED">Serius dan fokus</option>
+            <option value="TIRED">Lelah</option>
+          </select>
+        </div>
+      </div>
+      <fieldset>
+        <legend>Pilihan untuk contoh suara</legend>
+        <label><input id="voice-humanize" type="checkbox"> Gunakan irama alami dan jeda antarklausa</label>
+        <label><input id="voice-consent-emotion" type="checkbox"> Izinkan analisis akustik lokal untuk contoh ini</label>
+        <label><input id="voice-redact-pii" type="checkbox"> Samarkan data pribadi yang terdeteksi pada contoh transkrip</label>
+      </fieldset>
+      <p class="astra-muted">Mikrofon mati → Mendengarkan → Memproses → Bot berbicara.</p>
+      <p id="voice-status" class="alert astra-live" role="status" aria-live="polite" aria-atomic="true" data-state="off">MIKROFON MATI · simulasi siap.</p>
+      <p class="astra-muted" id="voice-keys">Tahan lalu lepas untuk mengakhiri giliran. Dengan keyboard atau tanpa menahan tombol, aktifkan sekali untuk mulai dan sekali lagi untuk selesai. Esc menghentikan simulasi.</p>
+      <div class="astra-actions">
+        <button id="btn-voice-ptt" type="button" class="btn btn-secondary" aria-pressed="false" aria-describedby="voice-keys">Tekan untuk bicara (simulasi)</button>
+        <button id="btn-voice-stop" type="button" class="btn astra-stop" disabled>⏹ Hentikan Seketika (Esc)</button>
+      </div>
+      <dl class="astra-kpis" aria-label="Komponen biaya pada percakapan suara">
+        <div><dt>Transkripsi lokal (STT)</dt><dd id="voice-cost-stt">$0 untuk inferensi lokal</dd></div>
+        <div><dt>Model chat Hermes</dt><dd id="voice-cost-chat">Mengikuti tarif pengguna saat sesi langsung</dd></div>
+        <div><dt>Pembacaan lokal (OmniVoice TTS)</dt><dd id="voice-cost-tts">$0 untuk membacakan teks yang sudah tersedia</dd></div>
+      </dl>
+      <p class="astra-muted">Kode menggunakan lisensi MIT atau Apache-2.0 sesuai komponennya. Bobot OmniVoice menggunakan CC-BY-NC untuk penggunaan nonkomersial.</p>
+    </section>
+  </div>
+</section>
   </main>
 
   <footer class="bottombar">
     <div class="bottom-left">
-      <button id="btn-install-core" class="btn btn-primary" type="button">Pasang CLI Core v3.2.2</button>
+      <button id="btn-install-core" class="btn btn-primary" type="button">Pasang CLI Core v3.3.0</button>
       <button id="btn-dry-run" class="btn btn-secondary" type="button">Dry-Run Preview</button>
       <button id="btn-apply-open" class="btn btn-primary" type="button">Simpan rencana</button>
     </div>

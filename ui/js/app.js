@@ -353,14 +353,14 @@ function wireEvents() {
 
   $("btn-install-core").addEventListener("click", async () => {
     if (!state.probe) { setStatus("Tunggu sampai deteksi perangkat selesai."); return; }
-    const message = "Unduh CLI Core v3.2.2 resmi dari GitHub ke " + state.probe.msshi_home +
+    const message = "Unduh CLI Core v3.3.0 resmi dari GitHub ke " + state.probe.msshi_home +
       "? Memerlukan Git dan Python 3.10+. Preset, add-on, serta konfigurasi profil dapat kamu pilih setelahnya lewat msshi setup.";
     if (!window.confirm(message)) return;
     const button = $("btn-install-core");
     button.disabled = true;
     setStatus("Menunggu konfirmasi Windows dan pemasangan Core…");
     try {
-      const result = await apiRequest("/api/install/core", {method:"POST",body:{confirm:"core-v3.2.2"}});
+      const result = await apiRequest("/api/install/core", {method:"POST",body:{confirm:"core-v3.3.0"}});
       setStatus("CLI Core terpasang. Langkah berikutnya: buka " + result.msshi_home + "\\bin dan jalankan .\\msshi.cmd setup di PowerShell.");
     } catch (e) { setStatus(e.message); }
     finally { button.disabled = false; }
@@ -416,43 +416,161 @@ function wireEvents() {
     } catch (e) { setStatus(e.message); }
   });
 
-  const runEstimate = async (recalcSingleBot) => {
-    const unknown = $("est-unknown-rate").checked;
-    const free = $("est-verified-free").checked;
-    const payload = {
-      bot: $("est-bot").value,
-      mode: $("est-bot").value === "val" ? "type_2_council_2_rounds" : "single_bot",
-      balance_usd: Number($("est-balance").value || 0),
-      max_cost_usd: unknown ? null : Number($("est-max-cost").value || 0),
-      reserve_usd: 1.0,
-      fx_idr: 16000,
-      unknown_rate: unknown,
-      verified_free: free,
-      recalc_single_bot: recalcSingleBot,
-      single_bot_max_cost_usd: 0.03,
-    };
-    const res = await apiRequest("/api/estimate/preview", { method: "POST", body: payload });
-    $("est-first-line").textContent = res.first_line_summary;
-    $("btn-est-proceed").disabled = !(res.allow_billable_call || res.decision === "ALLOW_FREE_LOCAL");
-    $("est-detail-box").textContent = JSON.stringify(res, null, 2);
-    setStatus(recalcSingleBot ? "Dihitung ulang dengan satu bot (0 prompt dikirim)." : "Pratinjau biaya siap (0 kredit).");
-  };
-  $("btn-est-preview").addEventListener("click", () => runEstimate(false));
-  $("btn-est-recalc").addEventListener("click", () => runEstimate(true));
-  $("btn-est-proceed").addEventListener("click", () => setStatus("Simulasi pratinjau lolos cadangan $1.00 (tidak mengirim panggilan berbayar)."));
+  wirePreviews();
+}
 
-  $("btn-orig-validate").addEventListener("click", async () => {
-    const payload = {
-      user_original_material: $("orig-material").value,
-      audience_and_outcome: $("orig-audience").value,
-      visible_differentiator: $("orig-diff").value,
-      clone_verbatim_requested: $("orig-clone").checked,
-      user_approved_brief: $("orig-approved").checked,
-    };
-    const res = await apiRequest("/api/origin/preview", { method: "POST", body: payload });
-    $("orig-result-box").textContent = JSON.stringify(res, null, 2);
-    setStatus(`Validasi Path to Origin: ${res.status}`);
+function wirePreviews() {
+  const panel = $("tab-estimator");
+  let estimateRevision = 0, originRevision = 0;
+  const say = (id, value) => { $(id).textContent = value; };
+  const usd = value => value == null || !Number.isFinite(Number(value)) ? "Belum dihitung" : "$" + Number(value).toFixed(2);
+  function resetEstimate(message) {
+    estimateRevision++;
+    $("btn-est-proceed").disabled = true;
+    $("est-first-line").classList.remove("alert-hold","alert-unknown","alert-free","alert-allow");
+    say("est-first-line",message);
+    say("est-detail-box","");
+    say("est-kpi-remaining","Belum dihitung");
+    $("est-max-cost").disabled = !$("est-known-rate").checked;
+    say("est-kpi-balance",usd($("est-balance").value || null));
+    say("est-kpi-cost",$("est-verified-free").checked ? "$0.00" : usd($("est-max-cost").disabled ? null : $("est-max-cost").value || null));
+  }
+  function numberField(id) {
+    const item=$(id);
+    if (item.value.trim()==="" || !item.validity.valid || !Number.isFinite(item.valueAsNumber) || item.valueAsNumber<0) {
+      item.setAttribute("aria-invalid","true");
+      item.focus();
+      throw Error(id==="est-balance" ? "Isi saldo dengan angka USD, maksimal dua desimal." : "Isi batas biaya dengan angka USD, maksimal dua desimal.");
+    }
+    item.removeAttribute("aria-invalid");
+    return item.valueAsNumber;
+  }
+  for (const id of ["est-bot","est-balance","est-max-cost","est-known-rate","est-verified-free","est-unknown-rate"]) {
+    $(id).addEventListener("input",()=>resetEstimate("Angka atau pilihan berubah. Hitung ulang sebelum lanjut."));
+  }
+  async function runEstimate(recalc) {
+    resetEstimate("Sedang menghitung saldo setelah tugas…");
+    const ticket=estimateRevision, free=$("est-verified-free").checked, unknown=$("est-unknown-rate").checked;
+    const bot=$("est-bot").value;
+    let balance, cost;
+    try {
+      balance=numberField("est-balance");
+      cost=free ? 0 : unknown ? null : numberField("est-max-cost");
+    } catch (err) { say("est-first-line",err.message); return; }
+    try {
+      const res=await apiRequest("/api/estimate/preview",{method:"POST",body:{bot,mode:bot==="val"?"type_2_council_2_rounds":"single_bot",
+        balance_usd:balance,max_cost_usd:cost,reserve_usd:1,fx_idr:16000,unknown_rate:unknown,verified_free:free,
+        recalc_single_bot:recalc,single_bot_max_cost_usd:0.03}});
+      if (ticket!==estimateRevision) return;
+      const theme={ALLOW:"allow",ALLOW_FREE_LOCAL:"free",HOLD_UNKNOWN_COST:"unknown",HOLD_ACTIVE_RESERVATION:"hold",HOLD_BELOW_RESERVE:"hold"}[res.decision];
+      if (!theme) throw Error();
+      $("est-first-line").classList.add("alert-"+theme);
+      $("btn-est-proceed").disabled=!(theme==="free" || (theme==="allow" && res.allow_billable_call===true));
+      say("est-first-line",res.first_line_summary || "Biaya belum diketahui.");
+      say("est-kpi-cost",usd(free ? 0 : unknown ? null : recalc ? 0.03 : cost));
+      say("est-kpi-remaining",usd(res.lowest_remaining_usd));
+      const fields=["decision","mode","calls_planned","council_calls","lowest_remaining_usd","lowest_remaining_idr","send_executed"];
+      say("est-detail-box",JSON.stringify(Object.fromEntries(fields.filter(k=>k in res).map(k=>[k,res[k]])),null,2));
+    } catch { if(ticket===estimateRevision) resetEstimate("Pratinjau gagal. Periksa koneksi lokal, lalu coba lagi."); }
+  }
+  $("btn-est-preview").addEventListener("click",()=>runEstimate(false));
+  $("btn-est-recalc").addEventListener("click",()=>runEstimate(true));
+  $("btn-est-proceed").addEventListener("click",()=>{ if(!$("btn-est-proceed").disabled) say("est-first-line","Simulasi selesai. Pesan terkirim: 0."); });
+  const originFields=["orig-material","orig-audience","orig-diff"];
+  const updateOrigin = event => {
+    originRevision++;
+    if (event.target.id!=="orig-approved") $("orig-approved").checked=false;
+    const count=originFields.filter(id=>$(id).value.trim()).length;
+    $("orig-progress").value=count;
+    if($("orig-count").textContent!==count+"/3 unsur terisi") say("orig-count",count+"/3 unsur terisi");
+    say("orig-source-status",$("orig-source").value.trim()?"belum dapat diperiksa":"Belum ada tautan");
+    say("orig-summary","Brief berubah. Periksa versi ini.");
+    say("orig-result-box","");
+  };
+  for(const id of [...originFields,"orig-depth","orig-goal","orig-source","orig-approved","orig-clone"]) $(id).addEventListener("input",updateOrigin);
+  $("btn-orig-validate").addEventListener("click",async()=>{
+    const ticket=++originRevision, depth=$("orig-depth").value,goal=$("orig-goal").value;
+    say("orig-summary","Sedang memeriksa tiga unsur…");
+    try {
+      const res=await apiRequest("/api/origin/preview",{method:"POST",body:{
+        user_original_material:$("orig-material").value.trim(),audience_and_outcome:$("orig-audience").value.trim(),
+        visible_differentiator:$("orig-diff").value.trim(),clone_verbatim_requested:$("orig-clone").checked,
+        user_approved_brief:$("orig-approved").checked}});
+      if(ticket!==originRevision)return;
+      const missing=originFields.filter(id=>!$(id).value.trim());
+      const names={"orig-material":"bahan asli","orig-audience":"audiens dan hasil","orig-diff":"pembeda karya"};
+      let summary=res.message;
+      if(res.status==="REJECT_CLONE_OFFER_ABSTRACT_PATTERN") summary="Brief ditahan. Pilih unsur yang dipelajari dan jelaskan pembeda karyamu.";
+      else if(missing.length){ summary=missing.length===3 ? "Mulai dari bahan asli milikmu." : "Lengkapi "+missing.map(id=>names[id]).join(", ")+"."; $(missing[0]).focus(); }
+      else if(!$("orig-approved").checked) summary="Tiga unsur terisi. Baca kembali brief dan setujui lingkupnya.";
+      else if(res.status==="READY_FOR_APPROVED_PRODUCTION") summary="Brief disetujui untuk lingkup ini · "+$("orig-depth").selectedOptions[0].textContent+" · "+$("orig-goal").selectedOptions[0].textContent+".";
+      say("orig-summary",summary);
+      say("orig-result-box",JSON.stringify({status:res.status,missing_fields:res.missing_fields,depth,goal,source_status:$("orig-source-status").textContent,final_scripts_before_approval:res.final_scripts_before_approval},null,2));
+    } catch { if(ticket===originRevision){say("orig-result-box","");say("orig-summary","Pemeriksaan gagal. Coba lagi.");} }
   });
+  const ptt=$("btn-voice-ptt"), stop=$("btn-voice-stop"), status=$("voice-status");
+  let phase="off", timer, holdTimer, heldPointer=false, ignoreClick=false, generation=0;
+  function voiceState(next,message) {
+    phase=next;
+    status.dataset.state=next;
+    status.textContent=message;
+    ptt.setAttribute("aria-pressed",String(next==="listening"));
+    ptt.disabled=next==="processing" || next==="speaking";
+    stop.disabled=next==="off";
+  }
+  function halt(restore=false) {
+    generation++;clearTimeout(timer);clearTimeout(holdTimer);heldPointer=false;ignoreClick=false;
+    voiceState("off",restore ? "MIKROFON MATI · Simulasi dihentikan." : "MIKROFON MATI · simulasi siap.");
+    if(restore)ptt.focus();
+  }
+  function start() {
+    if (phase!=="off")return;
+    if ($("voice-profile").value==="custom" && !$("voice-custom-name").value.trim()) {
+      $("voice-custom-name").focus();say("voice-status","Isi nama profil kustom untuk simulasi.");return;
+    }
+    voiceState("listening","MENDENGARKAN · simulasi tanpa rekaman.");
+  }
+  function finish(){
+    if(phase!=="listening")return;
+    voiceState("processing","MEMPROSES · simulasi lokal.");
+    const turn=++generation;
+    timer=setTimeout(()=>{
+      if (generation!==turn) return;
+      const role=$("voice-profile").value, name=role==="custom"?$("voice-custom-name").value:role==="default"?"Default":role;
+      voiceState("speaking",name.toUpperCase()+" BERBICARA · simulasi tanpa audio.");
+      timer=setTimeout(()=>halt(),1000);
+    },350);
+  }
+  ptt.addEventListener("pointerdown",e=>{
+    if(e.button!==0 || phase!=="off")return;
+    clearTimeout(holdTimer);
+    ptt.setPointerCapture(e.pointerId);
+    holdTimer=setTimeout(()=>{start();heldPointer=phase==="listening";ignoreClick=heldPointer;},350);
+  });
+  ptt.addEventListener("pointerup",e=>{
+    clearTimeout(holdTimer);
+    if(!heldPointer)return;
+    heldPointer=false;
+    const bounds=ptt.getBoundingClientRect();
+    if(e.clientX>=bounds.left && e.clientX<=bounds.right && e.clientY>=bounds.top && e.clientY<=bounds.bottom)finish();
+    else {halt();ignoreClick=true;}
+  });
+  ptt.addEventListener("pointercancel",()=>halt());
+  ptt.addEventListener("keydown",e=>{if(e.repeat && (e.key==="Enter" || e.key===" "))e.preventDefault();});
+  ptt.addEventListener("click",()=>{if(ignoreClick){ignoreClick=false;return;} if(phase==="off")start();else finish();});
+  stop.addEventListener("click",()=>halt(true));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&phase!=="off"){e.preventDefault();halt(true);}});
+  $("voice-profile").addEventListener("input",()=>{
+    halt();const custom=$("voice-profile").value==="custom";
+    $("voice-custom-field").hidden=!custom;$("voice-custom-name").disabled=!custom;
+    const role=$("voice-profile").value;
+    const descriptor={yukino:"perempuan",shizuka:"perempuan",val:"perempuan","kiki-chii":"perempuan",shikaku:"laki-laki"}[role];
+    say("voice-gender",descriptor ? "Preset suara · "+descriptor : "Warna suara · mengikuti profil");
+  });
+  for(const id of ["voice-custom-name","voice-state","voice-emotion","voice-humanize","voice-consent-emotion","voice-redact-pii"])$(id).addEventListener("input",()=>halt());
+  window.addEventListener("blur",()=>halt());
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)halt();});
+  new MutationObserver(()=>{if(panel.hidden || !panel.classList.contains("active"))halt();}).observe(panel,{attributes:true,attributeFilter:["hidden","class"]});
 }
 
 async function bootstrap() {

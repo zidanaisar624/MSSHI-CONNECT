@@ -11,9 +11,9 @@ use msshi_connect_core::{
 };
 use std::{env, path::PathBuf, process};
 
-const HELP: &str = "MSSHI Installer & Connect v1.0.2 (Rust + Vanilla JS)\n\
+const HELP: &str = "MSSHI Installer & Connect v1.1.0 (Rust + Vanilla JS)\n\
 Pemakaian:\n\
-  msshi-connect --gui [--port PORT]         Buka antarmuka desktop Cyber-Noir 5-Tab\n\
+  msshi-connect --gui [--port PORT]         Buka antarmuka desktop Cyber-Noir 6-Tab\n\
   msshi-connect --probe [--json]            Cek perangkat, Hermes, RAM, Drive & MSSHI Doctor\n\
   msshi-connect --check-updates [--json]    Cek rilis & tag GitHub (ETag cache)\n\
   msshi-connect --connect-scan [--json]     Pindai aplikasi untuk Connect Hub (0 LLM call)\n\

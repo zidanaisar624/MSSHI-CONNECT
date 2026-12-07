@@ -99,7 +99,7 @@ pub fn default_catalog() -> OptionCatalog {
             ClientPreset {
                 id: "muza-full".into(),
                 label: "5. Kombinasi — Preset MuZA (5 Bot)".into(),
-                subtitle: "Yukino, Shizuka, Val, Kiki-Chii, Shikaku (v3.2.2 · 82 Skill Bundel + 6 Opt-in · 76 Upstreams · Engine DOI Val + Cindy + Rust)".into(),
+                subtitle: "Yukino, Shizuka, Val, Kiki-Chii, Shikaku (v3.3.0 · 85 Skill Bundel + 6 Opt-in · 83 Upstreams · Engine DOI Val + Cindy + Rust)".into(),
                 mode: "muza-preset".into(),
                 default_bot: "auto".into(),
                 recommended_addons: vec!["dreaming".into()],

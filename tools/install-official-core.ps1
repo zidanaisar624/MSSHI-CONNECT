@@ -1,7 +1,7 @@
 # Embedded by the Windows executable. Installs the Core launcher only.
 $ErrorActionPreference = 'Stop'
-$tag = 'v3.2.2'
-$expected = '747b3edce5ea3b94ac7660f7c9a20735f977da7e'
+$tag = 'v3.3.0'
+$expected = '504d585efcd5a2cd36fadb0d6f563e8277b2ada9'
 $repository = 'https://github.com/zidanaisar624/MSSHI-Mega-Semar-Sang-Hyang-Ismaya.git'
 $stage = $null
 $previousTemp = $env:TEMP

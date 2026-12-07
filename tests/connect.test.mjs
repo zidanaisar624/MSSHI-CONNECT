@@ -152,7 +152,7 @@ test("Loopback server enforces CSRF token, persists prefs/receipts, and locks au
     assert.equal(applied.receipt.state, "PLANNED");
     assert.equal(applied.receipt.can_rollback, false);
     assert.equal(applied.receipt.plan.mode, "muza-preset");
-    for (const [confirm, expected] of [["", 400], ["core-v3.2.2", 409]]) {
+    for (const [confirm, expected] of [["", 400], ["core-v3.3.0", 409]]) {
       const attempt = await fetch(`${base}/api/install/core`, {
         method: "POST", headers, body: JSON.stringify({confirm}),
       });
@@ -234,4 +234,34 @@ test("Smart 2-Tier Update Classifier classifies example system patches and optio
   assert.equal(afterSkip.system_auto_apply_silent, true);
   assert.equal(afterSkip.optional_features.length, 1);
   assert.equal(afterSkip.optional_features[0].id, "new-ai-video");
+});
+
+test("Tab 6 menjaga kontrol dan mengabaikan respons kedaluwarsa", async () => {
+  const vm = await import("node:vm");
+  const markup = fs.readFileSync(new URL("../ui/index.html",import.meta.url),"utf8");
+  const app = fs.readFileSync(new URL("../ui/js/app.js",import.meta.url),"utf8");
+  const controls = new Map();
+  for (const [,id] of markup.matchAll(/id="([^"]+)"/g)) {
+    assert.ok(!controls.has(id),id);
+    const handlers=new Map();
+    controls.set(id,{value:"",textContent:"",checked:false,disabled:false,dataset:{},validity:{valid:true},
+      addEventListener:(e,f)=>handlers.set(e,f),fire:(e)=>handlers.get(e)?.({target:{id}}),
+      classList:{add(){},remove(){},contains(){return true;}},setAttribute(){},removeAttribute(){},focus(){}});
+  }
+  const get=id=>{assert.ok(controls.has(id),id);return controls.get(id);};
+  const pending=[];
+  const context={ $:get, apiRequest:()=>new Promise(resolve=>pending.push(resolve)), document:{addEventListener(){}},
+    window:{addEventListener(){}},MutationObserver:class{observe(){}}, setTimeout,clearTimeout };
+  const begin=app.indexOf("function wirePreviews()"),end=app.indexOf("async function bootstrap()",begin);
+  vm.runInNewContext(app.slice(begin,end)+";wirePreviews();",context);
+  get("est-balance").value="1.10";get("est-balance").valueAsNumber=1.10;
+  get("est-max-cost").value="0.12";get("est-max-cost").valueAsNumber=.12;
+  get("est-known-rate").checked=true;
+  const first=get("btn-est-preview").fire("click"),second=get("btn-est-recalc").fire("click");
+  pending[1]({decision:"HOLD_BELOW_RESERVE",first_line_summary:"Tahan"});await second;
+  pending[0]({decision:"ALLOW",allow_billable_call:true,first_line_summary:"Lama"});await first;
+  assert.equal(get("est-first-line").textContent,"Tahan");assert.equal(get("btn-est-proceed").disabled,true);
+  get("orig-approved").checked=true;get("orig-material").value="rekaman sendiri";
+  get("orig-material").fire("input");
+  assert.equal(get("orig-approved").checked,false);assert.equal(get("orig-progress").value,1);
 });
